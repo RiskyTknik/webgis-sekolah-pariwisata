@@ -1,218 +1,442 @@
-/* ===== 1. Peta dan basemap OpenStreetMap ===== */
-const map = L.map("map").setView([3.5, 125.5], 8); // posisi awal; nanti diatur ulang oleh fitBounds
 
-const osm = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+/* WebGIS Sekolah dan Pariwisata - UI refresh */
+
+const map = L.map("map").setView([3.5, 125.5], 8);
+
+const osm = L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {
     maxZoom: 19,
     attribution: "&copy; OpenStreetMap contributors"
-}).addTo(map);
+  }
+).addTo(map);
 
-/* ===== 2. Konfigurasi warna kategori ===== */
 const WARNA = {
-    Sekolah: "#2563eb",
-    Pariwisata: "#f97316"
+  Sekolah: "#2563eb",
+  Pariwisata: "#f97316"
 };
 
-function getMarkerColor(kategori) {
-    return WARNA[kategori] || "#6b7280";
-}
-
-/* ===== 3. Helper atribut =====
-   Mengambil nilai atribut dengan beberapa kemungkinan nama field
-   (nama kolom hasil shapefile bisa terpotong jadi 10 karakter).
-   Jika nama field di GeoJSON-mu berbeda, tambahkan di daftar ini. */
 const FIELD = {
-    nama: ["NAMA_OBJ"],
-    kategori: ["KATEGORI"],
-    subkat: ["SUB_KAT", "SUBKAT"],
-    alamat: ["ALAMAT"],
-    desa: ["DESA_KEL", "DESA", "KELURAHAN"],
-    kecamatan: ["KECAMATAN", "KEC"],
-    kabupaten: ["KABUPATEN", "KAB_KOTA", "KAB"]
+  nama: ["NAMA_OBJ"],
+  kategori: ["KATEGORI"],
+  subkat: ["SUB_KAT", "SUBKAT"],
+  alamat: ["ALAMAT"],
+  desa: ["DESA_KEL", "DESA", "KELURAHAN"],
+  kecamatan: ["KECAMATAN", "KEC"],
+  kabupaten: ["KABUPATEN", "KAB_KOTA", "KAB"]
 };
 
-function ambil(props, kunci) {
-    for (const nama of FIELD[kunci]) {
-        const v = props[nama];
-        if (v !== undefined && v !== null && String(v).trim() !== "") {
-            return String(v).trim();
-        }
-    }
-    return "Tidak tersedia";
-}
-
-function aman(teks) {
-    // mencegah karakter HTML merusak popup
-    return String(teks)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-}
-
-/* ===== 4. Popup ===== */
-function buatPopup(props) {
-    return `
-        <h3>${aman(ambil(props, "nama"))}</h3>
-        <p><b>Kategori:</b> ${aman(ambil(props, "kategori"))}</p>
-        <p><b>Subkategori:</b> ${aman(ambil(props, "subkat"))}</p>
-        <p><b>Alamat:</b> ${aman(ambil(props, "alamat"))}</p>
-        <p><b>Desa/Kelurahan:</b> ${aman(ambil(props, "desa"))}</p>
-        <p><b>Kecamatan:</b> ${aman(ambil(props, "kecamatan"))}</p>
-        <p><b>Kabupaten:</b> ${aman(ambil(props, "kabupaten"))}</p>
-    `;
-}
-
-/* ===== 5. Layer per kategori ===== */
-let layerSekolah, layerWisata, layerControl;
 let semuaFitur = [];
+let layerSekolah, layerWisata, layerControl;
+let legendEl;
+
+function ambil(props, key) {
+  for (const field of FIELD[key] || []) {
+    const value = props?.[field];
+
+    if (
+      value !== undefined &&
+      value !== null &&
+      String(value).trim() !== ""
+    ) {
+      return String(value).trim();
+    }
+  }
+
+  return "Tidak tersedia";
+}
+
+function aman(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function buatPopup(props) {
+  return `
+    <div class="popup-detail">
+      <h3>${aman(ambil(props, "nama"))}</h3>
+      <p><b>Kategori:</b> ${aman(ambil(props, "kategori"))}</p>
+      <p><b>Subkategori:</b> ${aman(ambil(props, "subkat"))}</p>
+      <p><b>Alamat:</b> ${aman(ambil(props, "alamat"))}</p>
+      <p><b>Desa/Kelurahan:</b> ${aman(ambil(props, "desa"))}</p>
+      <p><b>Kecamatan:</b> ${aman(ambil(props, "kecamatan"))}</p>
+      <p><b>Kabupaten:</b> ${aman(ambil(props, "kabupaten"))}</p>
+    </div>
+  `;
+}
 
 function buatLayer(data, kategori) {
-    return L.geoJSON(data, {
-        filter: f => ambil(f.properties, "kategori") === kategori,
-        pointToLayer: (f, latlng) => L.circleMarker(latlng, {
-            radius: 7,
-            fillColor: getMarkerColor(kategori),
-            color: "#ffffff",
-            weight: 1.5,
-            fillOpacity: 0.9
-        }),
-        onEachFeature: (f, layer) => layer.bindPopup(buatPopup(f.properties))
-    });
+  return L.geoJSON(data, {
+    filter: feature =>
+      ambil(feature.properties, "kategori") === kategori,
+
+    pointToLayer: (feature, latlng) =>
+      L.circleMarker(latlng, {
+        radius: 7,
+        fillColor: WARNA[kategori],
+        color: "#fff",
+        weight: 1.5,
+        fillOpacity: 0.92
+      }),
+
+    onEachFeature: (feature, layer) => {
+      layer.bindPopup(
+        buatPopup(feature.properties || {})
+      );
+    }
+  });
 }
 
-/* ===== 6. Memuat GeoJSON ===== */
-fetch("sekolah_pariwisata.geojson")
-    .then(res => {
-        if (!res.ok) throw new Error("Gagal memuat GeoJSON (cek nama file dan folder data/)");
-        return res.json();
+function buatLayerControl() {
+  layerControl = L.control.layers(
+    { "OpenStreetMap": osm },
+    {},
+    { collapsed: false }
+  ).addTo(map);
+}
+
+function hitungStatistik() {
+  const sekolah = semuaFitur.filter(
+    f => ambil(f.properties, "kategori") === "Sekolah"
+  ).length;
+
+  const wisata = semuaFitur.filter(
+    f => ambil(f.properties, "kategori") === "Pariwisata"
+  ).length;
+
+  document.getElementById("countSekolah").textContent = sekolah;
+  document.getElementById("countWisata").textContent = wisata;
+  document.getElementById("countTotal").textContent = semuaFitur.length;
+
+  document.getElementById("filterAll").textContent = semuaFitur.length;
+  document.getElementById("filterSchool").textContent = sekolah;
+  document.getElementById("filterTourism").textContent = wisata;
+}
+
+function aktifkanFilter() {
+  document.querySelectorAll("#filter button").forEach(button => {
+    button.addEventListener("click", () => {
+
+      document.querySelectorAll("#filter button")
+        .forEach(b => b.classList.remove("active"));
+
+      button.classList.add("active");
+
+      const choice = button.dataset.kategori;
+
+      if (choice === "Semua" || choice === "Sekolah") {
+        layerSekolah.addTo(map);
+      } else {
+        map.removeLayer(layerSekolah);
+      }
+
+      if (choice === "Semua" || choice === "Pariwisata") {
+        layerWisata.addTo(map);
+      } else {
+        map.removeLayer(layerWisata);
+      }
+    });
+  });
+}
+
+function aktifkanPencarian() {
+  const input = document.getElementById("search");
+  const results = document.getElementById("searchResult");
+
+  input.addEventListener("input", () => {
+    const keyword = input.value.trim().toLowerCase();
+
+    results.innerHTML = "";
+
+    if (keyword.length < 2) return;
+
+    semuaFitur
+      .filter(f =>
+        ambil(f.properties, "nama")
+          .toLowerCase()
+          .includes(keyword)
+      )
+      .slice(0, 15)
+      .forEach(feature => {
+
+        const li = document.createElement("li");
+
+        li.textContent =
+          `${ambil(feature.properties, "nama")} — ${ambil(feature.properties, "kategori")}`;
+
+        li.addEventListener("click", () => {
+          const coords = feature.geometry?.coordinates;
+
+          if (!coords || coords.length < 2) return;
+
+          const [lng, lat] = coords;
+
+          map.setView([lat, lng], 16);
+
+          L.popup()
+            .setLatLng([lat, lng])
+            .setContent(buatPopup(feature.properties || {}))
+            .openOn(map);
+
+          results.innerHTML = "";
+        });
+
+        results.appendChild(li);
+      });
+  });
+}
+
+function muatBatas(
+  url,
+  nama,
+  color,
+  weight,
+  dashArray = null
+) {
+  fetch(url)
+    .then(response => {
+      if (!response.ok) {
+        throw new Error(
+          `${nama}: HTTP ${response.status}`
+        );
+      }
+
+      return response.json();
     })
     .then(data => {
-        semuaFitur = data.features;
+      const layer = L.geoJSON(data, {
+        style: {
+          color,
+          weight,
+          opacity: 1,
+          fill: false,
+          dashArray
+        },
+        interactive: false
+      });
 
-        layerSekolah = buatLayer(data, "Sekolah");
-        layerWisata = buatLayer(data, "Pariwisata");
-        layerSekolah.addTo(map);
-        layerWisata.addTo(map);
-        layerControl.addOverlay(layerSekolah, "Sekolah");
-        layerControl.addOverlay(layerWisata, "Pariwisata");
+      if (!layer.getBounds().isValid()) {
+        throw new Error(
+          `${nama}: geometri/koordinat tidak valid`
+        );
+      }
 
-        const semua = L.featureGroup([layerSekolah, layerWisata]);
-        if (semua.getBounds().isValid()) {
-            map.fitBounds(semua.getBounds(), { padding: [30, 30] });
-        }
+      layer.addTo(map);
+      layerControl.addOverlay(layer, nama);
 
-        hitungStatistik();
-        aktifkanFilter();
-        aktifkanPencarian();
+      if (legendEl) {
+        const row = legendEl.querySelector(".boundary-row");
+
+        if (row) row.hidden = false;
+      }
+
+      console.info(`${nama} berhasil dimuat.`);
     })
-    .catch(err => {
-        console.error(err);
-        alert(err.message + "\nJalankan lewat Live Server atau GitHub Pages, bukan klik dua kali index.html.");
+    .catch(error => {
+      console.warn(`Tidak dapat memuat ${nama}:`, error);
     });
-
-/* ===== 7. Statistik ===== */
-function hitungStatistik() {
-    const hitung = k => semuaFitur.filter(f => ambil(f.properties, "kategori") === k).length;
-    document.getElementById("countSekolah").textContent = hitung("Sekolah");
-    document.getElementById("countWisata").textContent = hitung("Pariwisata");
-    document.getElementById("countTotal").textContent = semuaFitur.length;
 }
 
-/* ===== 8. Layer control ===== */
-function buatLayerControl() {
-    layerControl = L.control.layers(
-        { "OpenStreetMap": osm },
-        {},
-        { collapsed: false }
-    ).addTo(map);
-}
-buatLayerControl();
+function buatLegenda() {
+  const legend = L.control({
+    position: "bottomright"
+  });
 
-
-/* ===== 9. Batas administrasi (opsional) =====
-   Setiap file dimuat terpisah agar batas tetap tampil meski data objek gagal. */
-let adaBatas = false;
-
-function muatBatas(url, nama, warna, tebal) {
-    fetch(url)
-        .then(res => {
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return res.json();
-        })
-        .then(data => {
-            const layer = L.geoJSON(data, {
-                style: { color: warna, weight: tebal, fill: false },
-                interactive: false
-            }).addTo(map);
-            layer.bringToBack();
-            layerControl.addOverlay(layer, nama);
-            adaBatas = true;
-            if (legendEl) legendEl.querySelector(".baris-batas").style.display = "block";
-        })
-        .catch(err => {
-            console.error(`Gagal memuat ${nama} dari ${url}:`, err);
-        });
-}
-muatBatas("batas_kabupaten.geojson", "Batas kabupaten/kota", "#5b6b70", 1.6);
-muatBatas("batas_kecamatan.geojson", "Batas kecamatan", "#8fa0a5", 0.8);
-
-/* ===== 10. Legenda ===== */
-let legendEl;
-const legend = L.control({ position: "bottomright" });
-legend.onAdd = function () {
+  legend.onAdd = () => {
     const div = L.DomUtil.create("div", "legend");
+
+    div.style.cssText =
+      "background:white;padding:9px 12px;border-radius:8px;box-shadow:0 1px 6px #0003;font:12px/1.8 Arial";
+
     div.innerHTML = `
-        <h4>Legenda</h4>
-        <div><span class="dot dot-sekolah"></span>Sekolah</div>
-        <div><span class="dot dot-wisata"></span>Pariwisata</div>
-        <div class="baris-batas" style="display:none"><span class="line"></span>Batas wilayah</div>
+      <b>Legenda</b>
+
+      <div>
+        <span style="
+          display:inline-block;
+          width:9px;
+          height:9px;
+          border-radius:50%;
+          background:#2563eb;
+          margin-right:7px">
+        </span>
+        Sekolah
+      </div>
+
+      <div>
+        <span style="
+          display:inline-block;
+          width:9px;
+          height:9px;
+          border-radius:50%;
+          background:#f97316;
+          margin-right:7px">
+        </span>
+        Pariwisata
+      </div>
+
+      <div class="boundary-row" hidden>
+        — Batas administrasi
+      </div>
     `;
+
     legendEl = div;
+
     return div;
-};
-legend.addTo(map);
+  };
 
-/* ===== 11. Filter kategori ===== */
-function aktifkanFilter() {
-    const tombol = document.querySelectorAll("#filter button");
+  legend.addTo(map);
+}
 
-    tombol.forEach(btn => {
-        btn.addEventListener("click", () => {
-            tombol.forEach(b => b.classList.remove("active"));
-            btn.classList.add("active");
+function aktifkanUI() {
+  const themeButton = document.getElementById("themeToggle");
 
-            const pilihan = btn.dataset.kategori;
-            const tampilSekolah = pilihan === "Semua" || pilihan === "Sekolah";
-            const tampilWisata = pilihan === "Semua" || pilihan === "Pariwisata";
+  themeButton.addEventListener("click", () => {
+    document.body.classList.toggle("dark");
 
-            tampilSekolah ? layerSekolah.addTo(map) : map.removeLayer(layerSekolah);
-            tampilWisata ? layerWisata.addTo(map) : map.removeLayer(layerWisata);
-        });
+    const dark = document.body.classList.contains("dark");
+
+    document.getElementById("themeIcon").textContent =
+      dark ? "☀" : "☾";
+
+    document.getElementById("themeText").textContent =
+      dark ? "Mode terang" : "Mode gelap";
+
+    themeButton.setAttribute(
+      "aria-label",
+      dark ? "Aktifkan mode terang" : "Aktifkan mode gelap"
+    );
+  });
+
+  document.getElementById("menuToggle")
+    .addEventListener("click", () => {
+      document.getElementById("sidebar")
+        .classList.toggle("open");
+    });
+
+  document.querySelectorAll(".nav-link")
+    .forEach(link => {
+      link.addEventListener("click", () => {
+
+        document.querySelectorAll(".nav-link")
+          .forEach(item => item.classList.remove("active"));
+
+        link.classList.add("active");
+
+        document.getElementById("sidebar")
+          .classList.remove("open");
+      });
+    });
+
+  document.getElementById("locateButton")
+    .addEventListener("click", () => {
+
+      if (!navigator.geolocation) {
+        return alert(
+          "Browser tidak mendukung geolocation."
+        );
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          const latlng = [
+            position.coords.latitude,
+            position.coords.longitude
+          ];
+
+          map.setView(latlng, 15);
+
+          L.circleMarker(latlng, {
+            radius: 8,
+            color: "#fff",
+            weight: 2,
+            fillColor: "#16a34a",
+            fillOpacity: 1
+          })
+            .addTo(map)
+            .bindPopup("Lokasi perangkat saat ini")
+            .openPopup();
+        },
+
+        () => alert(
+          "Lokasi tidak dapat diakses. Izinkan akses lokasi pada browser."
+        )
+      );
     });
 }
 
-/* ===== 12. Pencarian nama objek ===== */
-function aktifkanPencarian() {
-    const input = document.getElementById("search");
-    const daftar = document.getElementById("searchResult");
+// Inisialisasi aplikasi
+buatLayerControl();
+buatLegenda();
+aktifkanUI();
 
-    input.addEventListener("input", () => {
-        const kata = input.value.trim().toLowerCase();
-        daftar.innerHTML = "";
-        if (kata.length < 2) return;
+// Memuat data utama GeoJSON
+fetch("data/sekolah_pariwisata.geojson")
+  .then(response => {
+    if (!response.ok) {
+      throw new Error(
+        `Gagal memuat data sekolah_pariwisata.geojson (HTTP ${response.status}). Periksa folder data.`
+      );
+    }
 
-        semuaFitur
-            .filter(f => ambil(f.properties, "nama").toLowerCase().includes(kata))
-            .slice(0, 15)
-            .forEach(f => {
-                const li = document.createElement("li");
-                const kategori = ambil(f.properties, "kategori");
-                li.innerHTML = `<span class="dot" style="background:${getMarkerColor(kategori)}"></span>${aman(ambil(f.properties, "nama"))}`;
-                li.addEventListener("click", () => {
-                    const [lng, lat] = f.geometry.coordinates;
-                    map.setView([lat, lng], 16);
-                    L.popup().setLatLng([lat, lng]).setContent(buatPopup(f.properties)).openOn(map);
-                });
-                daftar.appendChild(li);
-            });
-    });
-}
+    return response.json();
+  })
+  .then(data => {
+
+    if (
+      data.type !== "FeatureCollection" ||
+      !Array.isArray(data.features)
+    ) {
+      throw new Error(
+        "Dataset objek harus berupa GeoJSON FeatureCollection."
+      );
+    }
+
+    semuaFitur = data.features;
+
+    layerSekolah = buatLayer(data, "Sekolah").addTo(map);
+    layerWisata = buatLayer(data, "Pariwisata").addTo(map);
+
+    layerControl.addOverlay(layerSekolah, "Sekolah");
+    layerControl.addOverlay(layerWisata, "Pariwisata");
+
+    const all = L.featureGroup([
+      layerSekolah,
+      layerWisata
+    ]);
+
+    if (all.getBounds().isValid()) {
+      map.fitBounds(
+        all.getBounds(),
+        { padding: [25, 25] }
+      );
+    }
+
+    hitungStatistik();
+    aktifkanFilter();
+    aktifkanPencarian();
+
+    // Memuat batas administrasi
+    muatBatas(
+      "batas_kabupaten.geojson",
+      "Batas kabupaten",
+      "#dc2626",
+      2.5
+    );
+
+    muatBatas(
+      "batas_kecamatan.geojson",
+      "Batas kecamatan",
+      "#2563eb",
+      1.5,
+      "5,4"
+    );
+  })
+  .catch(error => {
+    console.error(error);
+    alert(error.message);
+  });
