@@ -184,7 +184,7 @@ function buatLayer(data, kategori) {
    8. MEMUAT DATA GEOJSON
 ===================================================== */
 
-fetch("data/sekolah_pariwisata.geojson")
+fetch("sekolah_pariwisata.geojson")
 
     .then(function(response) {
 
@@ -231,14 +231,14 @@ fetch("data/sekolah_pariwisata.geojson")
         aktifkanPencarian();
 
         muatBatas(
-            "data/batas_kecamatan.geojson",
+            "batas_kecamatan.geojson",
             "Batas kecamatan",
             "#8fa0a5",
             1
         );
 
         muatBatas(
-            "data/batas_kabupaten.geojson",
+            "batas_kabupaten.geojson",
             "Batas kabupaten",
             "#5b6b70",
             1.6
