@@ -1,65 +1,88 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WebGIS Sekolah dan Pariwisata</title>
-
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102a43">
+  <title>WebGIS Sekolah & Pariwisata</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">WG</div>
+        <div><strong>GeoExplore</strong><small>WebGIS Sekolah & Pariwisata</small></div>
+      </div>
 
-    <header class="topbar">
-        <h1>WebGIS Sekolah dan Pariwisata</h1>
-        <p>Persebaran sekolah dan objek pariwisata di Kepulauan Sangihe, Talaud, dan sekitarnya</p>
-    </header>
+      <nav class="side-nav" aria-label="Navigasi utama">
+        <a class="nav-link active" href="#dashboard"><span>▦</span> Dashboard</a>
+        <a class="nav-link" href="#map-section"><span>⌖</span> Peta Sebaran</a>
+        <a class="nav-link" href="#data-info"><span>ⓘ</span> Informasi Data</a>
+      </nav>
 
-    <div class="layout">
-        <aside class="panel">
-            <section>
-                <h2>Filter kategori</h2>
-                <div class="filter" id="filter">
-                    <button data-kategori="Semua" class="active">Semua</button>
-                    <button data-kategori="Sekolah">Sekolah</button>
-                    <button data-kategori="Pariwisata">Pariwisata</button>
-                </div>
-            </section>
+      <section class="side-section">
+        <div class="section-heading">FILTER KATEGORI</div>
+        <div class="filter-list" id="filter">
+          <button class="filter-button active" data-kategori="Semua"><i class="filter-dot all"></i>Semua objek<span class="filter-count" id="filterAll">—</span></button>
+          <button class="filter-button" data-kategori="Sekolah"><i class="filter-dot school"></i>Sekolah<span class="filter-count" id="filterSchool">—</span></button>
+          <button class="filter-button" data-kategori="Pariwisata"><i class="filter-dot tourism"></i>Pariwisata<span class="filter-count" id="filterTourism">—</span></button>
+        </div>
+      </section>
 
-            <section>
-                <h2>Cari nama objek</h2>
-                <input type="search" id="search" placeholder="Ketik nama sekolah atau wisata">
-                <ul id="searchResult" class="result"></ul>
-            </section>
+      <section class="side-section" id="data-info">
+        <div class="section-heading">INFORMASI DATA</div>
+        <div class="info-card">
+          <span class="info-label">Cakupan wilayah</span>
+          <strong>Kepulauan Sangihe, Talaud, dan sekitarnya</strong>
+          <span class="info-label">Sumber</span>
+          <strong>Dataset kelompok (Section 1)</strong>
+          <span class="info-label">Tahun pengumpulan</span>
+          <strong>2026</strong>
+        </div>
+      </section>
 
-            <section>
-                <h2>Jumlah objek</h2>
-                <dl class="stats">
-                    <dt><span class="dot dot-sekolah"></span>Sekolah</dt>
-                    <dd id="countSekolah">0</dd>
-                    <dt><span class="dot dot-wisata"></span>Pariwisata</dt>
-                    <dd id="countWisata">0</dd>
-                    <dt>Total</dt>
-                    <dd id="countTotal">0</dd>
-                </dl>
-            </section>
+      <div class="sidebar-footer">WebGIS • Leaflet & OpenStreetMap</div>
+    </aside>
 
-            <section>
-                <h2>Informasi data</h2>
-                <p class="note">
-                    Wilayah: Kepulauan Sangihe, Talaud, dan sekitarnya (Sulawesi Utara).<br>
-                    Sumber data: dataset kelompok (Section 1).<br>
-                    Tahun pengumpulan: 2026.
-                </p>
-            </section>
-        </aside>
+    <main class="main-content" id="dashboard">
+      <header class="topbar">
+        <div class="topbar-title">
+          <button class="mobile-menu" id="menuToggle" aria-label="Buka navigasi">☰</button>
+          <div><span class="eyebrow">GEOGRAPHIC INFORMATION SYSTEM</span><h1>Dashboard Persebaran</h1><p>Pantau sebaran fasilitas pendidikan dan destinasi pariwisata.</p></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="status-pill"><i></i> Peta interaktif</span>
+          <button class="theme-toggle" id="themeToggle" aria-label="Aktifkan mode gelap"><span id="themeIcon">☾</span><span id="themeText">Mode gelap</span></button>
+        </div>
+      </header>
 
-        <main id="map" aria-label="Peta interaktif"></main>
-    </div>
+      <div class="content-wrap">
+        <section class="stats-grid" aria-label="Ringkasan data">
+          <article class="stat-card total-card"><div class="stat-top"><span>Total objek</span><span class="stat-icon">◎</span></div><strong id="countTotal">0</strong><small>Seluruh titik pada dataset</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Sekolah</span><span class="stat-icon school-icon">▤</span></div><strong id="countSekolah">0</strong><small>Fasilitas pendidikan</small></article>
+          <article class="stat-card"><div class="stat-top"><span>Pariwisata</span><span class="stat-icon tourism-icon">⌖</span></div><strong id="countWisata">0</strong><small>Objek destinasi wisata</small></article>
+        </section>
 
-    <footer>WebGIS Sekolah dan Pariwisata &middot; Dibuat oleh Kelompok ... &middot; Basemap &copy; OpenStreetMap</footer>
+        <section class="map-panel" id="map-section">
+          <div class="panel-header">
+            <div><span class="eyebrow">PETA INTERAKTIF</span><h2>Peta Persebaran Objek</h2><p>Pilih marker untuk melihat detail lokasi.</p></div>
+            <div class="map-tools">
+              <label class="search-box"><span>⌕</span><input type="search" id="search" placeholder="Cari sekolah atau wisata..." autocomplete="off"></label>
+              <button class="tool-button" id="locateButton" title="Tampilkan lokasi saya">◎ Lokasi saya</button>
+            </div>
+          </div>
+          <ul id="searchResult" class="search-results" aria-live="polite"></ul>
+          <div id="map" aria-label="Peta persebaran sekolah dan pariwisata"></div>
+          <div class="map-caption"><span><i class="legend-dot school"></i>Sekolah <i class="legend-dot tourism"></i>Pariwisata</span><span>Basemap © OpenStreetMap</span></div>
+        </section>
+        <footer class="page-footer">WebGIS Sekolah dan Pariwisata <span>•</span> Dikembangkan untuk visualisasi data spasial</footer>
+      </div>
+    </main>
+  </div>
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="script.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
