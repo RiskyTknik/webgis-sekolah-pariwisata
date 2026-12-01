@@ -83,3 +83,23 @@ body.dark .leaflet-popup-content h3{color:#93c5fd}
  #map{height:62vh;min-height:380px}.map-caption{font-size:9px}
 }
 @media(max-width:420px){.topbar p{display:none}.stats-grid{grid-template-columns:1fr 1fr}.total-card{grid-column:1/-1}.stat-card strong{font-size:21px}}
+
+/* ===== Tambahan v2 ===== */
+select.tool-button{height:36px;max-width:190px}
+.chart-panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px 21px;margin-bottom:20px}
+.chart-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.chart-head h2{font-size:15px;margin:0}
+.chart-key{font-size:10px;color:var(--muted)}
+.chart-key .legend-dot{margin:0 5px 0 10px}
+.chart{display:grid;gap:9px}
+.bar-row{display:grid;grid-template-columns:150px 1fr 34px;gap:10px;align-items:center;font-size:11px}
+.bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{display:flex;height:12px;background:var(--surface-soft);border-radius:6px;overflow:hidden}
+.bar-track i{display:block;height:100%}
+.bar-track .s{background:var(--blue)}.bar-track .t{background:var(--orange)}
+.bar-total{text-align:right;color:var(--muted)}
+.search-results .legend-dot{margin-right:8px}
+.leaflet-popup-content .nav-link-map{display:inline-block;margin-top:6px;font-size:11px;color:var(--blue);text-decoration:none;font-weight:600}
+.cluster-icon{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:700;font-size:12px;border:3px solid rgba(255,255,255,.85)}
+.cluster-icon.school{background:var(--blue)}.cluster-icon.tourism{background:var(--orange)}
+@media(max-width:760px){.bar-row{grid-template-columns:96px 1fr 28px}select.tool-button{max-width:none;flex:1}.map-tools{flex-wrap:wrap}}
