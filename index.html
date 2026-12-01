@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#102a43">
   <title>WebGIS Sekolah & Pariwisata</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div class="app-shell">
@@ -65,10 +67,16 @@
           <article class="stat-card"><div class="stat-top"><span>Pariwisata</span><span class="stat-icon tourism-icon">⌖</span></div><strong id="countWisata">0</strong><small>Objek destinasi wisata</small></article>
         </section>
 
+        <section class="chart-panel" id="chart-section">
+          <div class="chart-head"><h2>Sebaran per kecamatan</h2><span class="chart-key"><i class="legend-dot school"></i>Sekolah <i class="legend-dot tourism"></i>Pariwisata</span></div>
+          <div id="chart" class="chart" aria-live="polite"></div>
+        </section>
+
         <section class="map-panel" id="map-section">
           <div class="panel-header">
             <div><span class="eyebrow">PETA INTERAKTIF</span><h2>Peta Persebaran Objek</h2><p>Pilih marker untuk melihat detail lokasi.</p></div>
             <div class="map-tools">
+              <select id="kecFilter" class="tool-button" aria-label="Filter kecamatan"><option value="">Semua kecamatan</option></select>
               <label class="search-box"><span>⌕</span><input type="search" id="search" placeholder="Cari sekolah atau wisata..." autocomplete="off"></label>
               <button class="tool-button" id="locateButton" title="Tampilkan lokasi saya">◎ Lokasi saya</button>
             </div>
@@ -83,6 +91,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="script.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="js/script.js"></script>
 </body>
 </html>
